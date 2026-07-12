@@ -1,25 +1,25 @@
-# Qwen3-TTS 한국어 내레이션 파이프라인
+# Qwen3-TTS Korean Narration Pipeline
 
-오픈웨이트 TTS **Qwen3-TTS 1.7B**(Apache 2.0)를 로컬 GPU에서 상주 서버로 띄우고, 컷별 대본에 **감정 태그(instruct)**를 입혀 세미나·영상 내레이션을 무제한 생성하는 파이프라인입니다.
+Run the open-weight **Qwen3-TTS 1.7B** (Apache 2.0) as a resident server on a local GPU, and generate unlimited seminar/video narration by attaching **emotion tags (natural-language `instruct` prompts)** to per-cut scripts.
 
-- 모델: `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` (VRAM 약 4.5GB — 8GB급 GPU면 충분)
-- 한국어 화자: `sohee` (내장 화자 9명)
-- 핵심 기능: 자연어 말투 지시 — `"퀴즈를 내며 살짝 약올리는 말투로, 템포를 빠르게"` 같은 지시가 그대로 먹힘
+- Model: `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` (~4.5 GB VRAM — an 8 GB GPU is plenty)
+- Korean speaker: `sohee` (9 built-in speakers)
+- Key feature: natural-language style control — an instruct like *"퀴즈를 내며 살짝 약올리는 말투로, 템포를 빠르게"* ("in a playful, teasing quiz-host tone, at a fast tempo") just works
 
-구축 과정과 배경은 블로그 글 참고:
+Background and build story (in Korean):
 [ElevenLabs 구독 끊고 내 GPU로 — 무료 로컬 TTS 트렌드와 Qwen3-TTS 실전 구축기](https://junstellar.github.io/p/qwen3-tts-local-korean-narration/)
 
-## 생성 샘플
+## Generated samples
 
-`samples/` 폴더에 스타일별 결과물 3개가 들어 있습니다 (블로그에서 바로 재생 가능):
+Three style samples are included in `samples/` (also playable on the blog post):
 
-| 파일 | 스타일 |
+| File | Style |
 |---|---|
-| `sample1_news.wav` | 뉴스(일기예보) 톤 |
-| `sample2_narration.wav` | 차분한 다큐 내레이션 톤 |
-| `sample3_emotion.wav` | 놀람/감탄 감정 표현 |
+| `sample1_news.wav` | News (weather forecast) tone |
+| `sample2_narration.wav` | Calm documentary narration tone |
+| `sample3_emotion.wav` | Surprised / excited emotional delivery |
 
-## 설치
+## Install
 
 ```powershell
 python -m venv venv
@@ -27,23 +27,23 @@ venv\Scripts\python.exe -m pip install torch --index-url https://download.pytorc
 venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-모델은 첫 실행 시 자동 다운로드됩니다. `flash-attn` 없이도 동작하지만 생성 속도가 오디오 길이의 약 2배쯤 걸립니다(1분 음성에 2분).
+The model downloads automatically on first run. Works without `flash-attn`, but generation then takes roughly 2× the audio length (2 minutes for 1 minute of speech).
 
-## 파일 구성
+## Files
 
-| 파일 | 역할 |
+| File | Role |
 |---|---|
-| `test_korean.py` | 설치 확인용 — 한국어 샘플 3개 생성 |
-| `tts_server.py` | **상주 서버** — 모델을 한 번만 로드하고 HTTP로 생성 요청을 받음 (포트 8765) |
-| `gen_all_cuts.py` | 컷별 대본 전체 생성 → 60초 단위 파트 병합 |
-| `gen_ch1_sohee.py` | 단일 스크립트 생성 예시 (서버 없이 직접 호출) |
-| `audio_server.py` | 결과물 WAV를 폰 등에서 스트리밍으로 듣는 간이 웹페이지 (포트 8766) |
+| `test_korean.py` | Install check — generates the three Korean samples |
+| `tts_server.py` | **Resident server** — loads the model once, serves generation over HTTP (port 8765) |
+| `gen_all_cuts.py` | Generates every cut script, then merges into ~60-second parts |
+| `gen_ch1_sohee.py` | Single-script generation example (direct call, no server) |
+| `audio_server.py` | Minimal web page to stream output WAVs to a phone (port 8766) |
 
-## 사용법
+## Usage
 
-### 1. 상주 서버 띄우기
+### 1. Start the resident server
 
-모델 로딩(~1분)을 한 번만 치르고 계속 요청을 받습니다.
+Pays the ~1 minute model-loading cost once, then keeps serving requests.
 
 ```powershell
 venv\Scripts\python.exe tts_server.py
@@ -59,17 +59,17 @@ POST http://127.0.0.1:8765/tts
 }
 ```
 
-결과는 `output/` 에 저장됩니다.
+Output is saved to `output/`.
 
-### 2. 컷별 감정 태그 파이프라인
+### 2. Per-cut emotion-tag pipeline
 
-`컷별대본/` 폴더에 컷별 텍스트 파일과 감정 태그 JSON(`컷별_감정태그.json`)을 두고 실행:
+Put per-cut text files and an emotion-tag JSON (`컷별_감정태그.json`) in the `컷별대본/` folder, then run:
 
 ```json
 [
   {
     "file": "05_quiz2.txt",
-    "emotion": "장난스러운 도발",
+    "emotion": "playful teasing",
     "instruct": "퀴즈를 내며 살짝 약올리는 말투로, 템포를 빠르게"
   }
 ]
@@ -79,8 +79,8 @@ POST http://127.0.0.1:8765/tts
 venv\Scripts\python.exe gen_all_cuts.py
 ```
 
-컷별 WAV는 `output/cuts/`, 60초 단위 병합본은 `output/parts/`(구성은 `parts_manifest.json`)에 저장됩니다. 특정 컷만 마음에 안 들면 그 컷만 재생성 후 파트를 다시 병합하면 됩니다 — 로컬이라 리테이크가 무제한 공짜.
+Per-cut WAVs go to `output/cuts/`, and ~60-second merged parts to `output/parts/` (composition recorded in `parts_manifest.json`). If one cut sounds off, regenerate just that cut and re-merge its part — retakes are free and unlimited since everything runs locally.
 
-## 라이선스
+## License
 
-코드는 자유롭게 쓰세요. 모델(Qwen3-TTS)은 Apache 2.0으로 상업 사용이 가능합니다.
+Use the code freely. The model (Qwen3-TTS) is Apache 2.0, so commercial use is allowed.
